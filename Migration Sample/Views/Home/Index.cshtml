@@ -1,0 +1,116 @@
+﻿@{
+    ViewData["Title"] = "Documents";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Documents</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- AG Grid styles -->
+    <link href="https://cdn.jsdelivr.net/npm/ag-grid-community/styles/ag-grid.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/ag-grid-community/styles/ag-theme-alpine.css" rel="stylesheet" />
+
+    <!-- AG Grid script -->
+    <script src="https://unpkg.com/ag-grid-community@29.3.5/dist/ag-grid-community.min.noStyle.js"></script>
+
+</head>
+<body>
+
+    <h2>Documents List</h2>
+
+    <div id="documentsGrid"
+         class="ag-theme-alpine"
+         style="height: 400px; width: 100%;">
+    </div>
+
+    <script>
+        const columnDefs = [
+            { headerName: "Document Name", field: "documentName", flex: 1 },
+            { headerName: "Asset Name", field: "assetName", flex: 1 },
+            { headerName: "Portfolio Name", field: "portfolioName", flex: 1 },
+                    {
+            headerName: "Action",
+            field: "documentId",
+            width: 120,
+            cellRenderer: function (params) {
+                return `
+                    <i class="fa fa-pencil"
+                       style="color:#007bff; cursor:pointer; margin-right:12px"
+                       title="Edit"
+                       onclick="editDocument(${params.value})"></i>
+
+                    <i class="fa fa-trash"
+                       style="color:red; cursor:pointer"
+                       title="Delete"
+                       onclick="deleteDocument(${params.value})"></i>
+                `;
+            }
+        }
+
+            
+        ];
+
+        const gridOptions = {
+            columnDefs: columnDefs,
+            rowData: [],
+            pagination: true,
+            paginationPageSize: 10
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const gridDiv = document.querySelector('#documentsGrid');
+            new agGrid.Grid(gridDiv, gridOptions);
+
+            fetch('/api/documents')
+                .then(response => response.json())
+                .then(data => {
+                    gridOptions.api.setRowData(data);
+                });
+        });
+
+        function viewDocument(id) {
+            alert("View document ID: " + id);
+        }
+
+        function deleteDocument(id) {
+            if (!confirm("Are you sure you want to delete this document?"))
+                return;
+
+            fetch('/api/documents/' + id, {
+                method: 'DELETE'
+            })
+            .then(() => {
+                loadDocuments(); // refresh grid
+            });
+        }
+
+        function editDocument(id) {
+            const newName = prompt("Enter new document name:");
+            if (!newName) return;
+
+            fetch('/api/documents/' + id)
+                .then(res => res.json())
+                .then(doc => {
+                    doc.documentName = newName;
+
+                    fetch('/api/documents', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(doc)
+                    })
+                    .then(() => {
+                        loadDocuments(); // refresh grid
+                    });
+                });
+        }
+
+
+    </script>
+
+</body>
+</html>
